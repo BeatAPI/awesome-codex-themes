@@ -18,6 +18,7 @@ import { installPersistentAgent, installationPaths, uninstallPersistentAgent } f
 import { isLaunchAgentLoaded, kickstartLaunchAgent } from '../engine/launch-agent.mjs';
 import {
   assertOfficialPortOwner,
+  createCachedOfficialAppDiscovery,
   discoverOfficialApp,
   listOfficialAppPids,
   processStartedAt,
@@ -61,6 +62,7 @@ Usage:
   awesome-codex-themes install-agent <theme> [--takeover-at-login]
   awesome-codex-themes upgrade-agent
   awesome-codex-themes switch <theme>
+  awesome-codex-themes activate <theme>
   awesome-codex-themes pause
   awesome-codex-themes resume
   awesome-codex-themes apply <theme> --port <port>
@@ -192,6 +194,18 @@ export async function runCli(argv, dependencies, io = { out: console.log, error:
       rejectExtraArgs(args, 1, 'switch');
       const result = await dependencies.switchTheme(theme);
       io.out(`selected persistent theme ${result.theme}`);
+      return 0;
+    }
+
+    if (command === 'activate') {
+      const theme = requireTheme(args);
+      rejectExtraArgs(args, 1, 'activate');
+      const result = await dependencies.activateTheme(theme);
+      io.out(
+        result.restartRequested
+          ? `activated persistent theme ${result.theme}; requested one normal restart for official PID ${result.appPid}`
+          : `activated persistent theme ${result.theme}; the persistent agent will launch Codex`,
+      );
       return 0;
     }
 
@@ -403,6 +417,53 @@ export async function requestOfficialAppQuit(
   );
 }
 
+export async function activatePersistentTheme(
+  themeSlug,
+  {
+    paths,
+    loadTheme = loadThemePackage,
+    readConfig = readAgentConfig,
+    writeConfig = writeAgentConfig,
+    isAgentLoaded = isLaunchAgentLoaded,
+    kickstartAgent = kickstartLaunchAgent,
+    discoverApp = discoverOfficialApp,
+    listPids = listOfficialAppPids,
+    requestAppQuit = requestOfficialAppQuit,
+  } = {},
+) {
+  if (!paths?.currentPath || !paths?.configPath) {
+    cliFail('PERSISTENT_PATHS_INVALID', 'Persistent installation paths are unavailable.');
+  }
+  await loadTheme(join(paths.currentPath, 'themes', themeSlug));
+  if (!(await isAgentLoaded())) {
+    cliFail(
+      'PERSISTENT_AGENT_NOT_LOADED',
+      'The persistent agent is not loaded. Run install-agent before activate.',
+    );
+  }
+
+  const app = await discoverApp();
+  const pids = await listPids(app);
+  if (pids.length > 1) {
+    cliFail('APP_MULTIPLE_INSTANCES', 'Multiple official app instances are running; no theme state was changed.');
+  }
+
+  const config = await readConfig(paths.configPath);
+  await writeConfig(paths.configPath, { ...config, enabled: true, themeSlug });
+  await kickstartAgent();
+
+  const appPid = pids[0] ?? null;
+  if (appPid !== null) {
+    await requestAppQuit(app, appPid);
+  }
+  return {
+    activated: true,
+    theme: themeSlug,
+    appPid,
+    restartRequested: appPid !== null,
+  };
+}
+
 export async function waitForOfficialAppExit(
   app,
   expectedPid,
@@ -472,6 +533,7 @@ export function createStartupTakeoverGate({ uptime = systemUptime } = {}) {
 
 export function createDefaultDependencies() {
   const startupTakeoverAllowed = createStartupTakeoverGate();
+  const discoverOfficialAppForAgent = createCachedOfficialAppDiscovery();
 
   async function pauseInstalledTheme() {
     const paths = await persistentPaths();
@@ -583,6 +645,11 @@ export function createDefaultDependencies() {
       await writeAgentConfig(paths.configPath, { ...config, themeSlug });
       await kickstartLaunchAgent();
       return { switched: true, theme: themeSlug };
+    },
+
+    async activateTheme(themeSlug) {
+      const paths = await persistentPaths();
+      return activatePersistentTheme(themeSlug, { paths });
     },
 
     async pause() {
@@ -765,7 +832,7 @@ export function createDefaultDependencies() {
           {
             writeState: writeAgentState,
             stepDependencies: {
-              discoverApp: discoverOfficialApp,
+              discoverApp: discoverOfficialAppForAgent,
               listPids: listOfficialAppPids,
               selectPort: () => findAvailablePort({ start: 9_341, end: 9_441, isAvailable: portIsAvailable }),
               launchApp: launchOfficialApp,

@@ -6,6 +6,7 @@ import {
   bootoutLaunchAgent,
   bootstrapLaunchAgent,
   buildLaunchAgentPlist,
+  enableLaunchAgent,
   kickstartLaunchAgent,
   writeLaunchAgentPlist,
 } from './launch-agent.mjs';
@@ -84,6 +85,7 @@ export async function installPersistentAgent(
     copy = (source, destination) => cp(source, destination, { recursive: true, force: true }),
     bootout = bootoutLaunchAgent,
     bootstrap = bootstrapLaunchAgent,
+    enable = enableLaunchAgent,
     kickstart = kickstartLaunchAgent,
     writeConfig = writeAgentConfig,
     writePlist = writeLaunchAgentPlist,
@@ -137,6 +139,7 @@ export async function installPersistentAgent(
   }
 
   await bootout({ ignoreMissing: true });
+  await enable();
   await bootstrap(paths.plistPath);
   await kickstart();
   return { installed: true, theme: themeSlug, version, supportRoot: paths.supportRoot, plistPath: paths.plistPath };

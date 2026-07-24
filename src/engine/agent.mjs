@@ -24,6 +24,19 @@ function failureStatus() {
   return 'error';
 }
 
+function sameObservedState(left, right) {
+  if (!left || !right) return false;
+  return (
+    left.schemaVersion === right.schemaVersion &&
+    left.status === right.status &&
+    left.themeSlug === right.themeSlug &&
+    left.appPid === right.appPid &&
+    left.appVersion === right.appVersion &&
+    left.port === right.port &&
+    left.errorCode === right.errorCode
+  );
+}
+
 export async function agentStep({ config, runtime }, dependencies) {
   const {
     discoverApp,
@@ -224,11 +237,15 @@ export async function runPersistentAgent(
   },
 ) {
   let runtime = initialRuntime;
+  let lastWrittenState = null;
   while (!shouldStop()) {
     const config = await readConfig(configPath);
     const result = await agentStep({ config, runtime }, stepDependencies);
     runtime = result.runtime;
-    await writeState(statePath, result.state);
+    if (!sameObservedState(lastWrittenState, result.state)) {
+      await writeState(statePath, result.state);
+      lastWrittenState = result.state;
+    }
     await delay(intervalMs);
   }
   return { stopped: true, runtime };

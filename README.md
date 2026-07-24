@@ -202,6 +202,9 @@ If Codex is already open during normal work, save your work and quit it yourself
 # Select another installed theme
 ./bin/awesome-codex-themes switch night-city
 
+# When status is restart-required and the user explicitly approves one restart
+./bin/awesome-codex-themes activate night-city
+
 # Return to the Featured theme
 ./bin/awesome-codex-themes switch satoru-gojo
 
@@ -220,11 +223,13 @@ If Codex is already open during normal work, save your work and quit it yourself
 
 The LaunchAgent points to an immutable installed copy, not the Git clone. It starts the official app with a local CDP endpoint, reapplies the selected theme after renderer reloads, and preserves an explicit pause, restore, and uninstall path.
 
+Use `switch` when persistent status is already `active`; the agent changes the live theme without restarting Codex. Use `activate` only after the user explicitly approves one normal restart for a `restart-required` installation. `activate` validates the installed theme, requires the one trusted LaunchAgent, refuses multiple official app instances, revalidates the exact PID, and sends one normal quit request. It never creates a transient launchd job, retries a quit command, sends a signal, or force-quits Codex.
+
 After an official Codex update, the agent attempts the shared adapter again. If a changed interface looks wrong, run `pause` or `restore` to return to the official UI, then open a [GitHub Issue](https://github.com/BeatAPI/Awesome-codex-themes/issues/new/choose) with the Codex version and a privacy-safe screenshot.
 
 ## Current status
 
-Version `0.4.5` includes the engine, twelve complete local theme packages, self-contained user installation, version-aware official-app launching for Codex `26.721+`, opt-in bounded login takeover, verification-first renderer maintenance, LaunchAgent persistence, conflict diagnostics, safe restore, and a static Gallery.
+Version `0.4.7` includes the engine, twelve complete local theme packages, self-contained user installation, version-aware official-app launching for Codex `26.721+`, one-shot manual activation, opt-in bounded login takeover, event-filtered renderer maintenance, LaunchAgent persistence, conflict diagnostics, safe restore, and a static Gallery.
 
 | Capability | State |
 | --- | --- |
@@ -232,7 +237,7 @@ Version `0.4.5` includes the engine, twelve complete local theme packages, self-
 | Theme assets, CSS, metadata, and catalog validation | Implemented and tested |
 | Official app identity, signature, Team ID, architecture, and port checks | Implemented and tested |
 | Loopback-only apply, idempotent reapply, and owned-state removal | Implemented and prototype verified |
-| Install, upgrade, switch, pause, resume, status, and uninstall | Integration verified on `26.715.21425` |
+| Install, upgrade, switch, one-shot activate, pause, resume, status, and uninstall | Automated; live verification recorded separately |
 | Renderer reload and full app relaunch recovery | Integration verified on `26.715.21425` |
 | Opt-in macOS login takeover | Implemented and automated; physical reboot still pending direct exercise |
 | Searchable static Gallery | Implemented; deployment is separate from the repository build |
@@ -247,6 +252,7 @@ Version `0.4.5` includes the engine, twelve complete local theme packages, self-
 | `install-agent <theme> [--takeover-at-login]` | Install persistence; the optional flag explicitly permits one bounded login-time handoff after reboot. |
 | `upgrade-agent` | Upgrade the installed runtime while preserving theme and enabled/paused state. |
 | `switch <theme>` | Validate and select another installed theme. |
+| `activate <theme>` | After explicit approval, select a theme and request exactly one normal restart of one verified official PID. |
 | `pause` | Disable persistent management and remove project-owned live styling. |
 | `resume` | Re-enable the saved persistent selection. |
 | `apply <theme> --port <port>` | Apply once to an explicitly CDP-enabled official app. |
@@ -262,7 +268,7 @@ Version `0.4.5` includes the engine, twelve complete local theme packages, self-
 - Selects only the expected main `app://-/index.html` renderer.
 - Applies one namespaced style element and one optional inert, pointer-transparent decorative node.
 - Never reads conversations, account tokens, API keys, model settings, or unrelated user data.
-- Never patches `app.asar`, modifies the signed app bundle, or uses `--user-data-dir`. Process handoff is disabled by default and is allowed only after explicit `--takeover-at-login` consent, for one verified official PID inside the bounded startup window.
+- Never patches `app.asar`, modifies the signed app bundle, or uses `--user-data-dir`. Process handoff is disabled by default. It is allowed only through explicit `activate <theme>` use or `--takeover-at-login` consent, for one verified official PID and without a persistent quit job.
 - `pause`, `restore`, and `uninstall-agent` remove only project-owned runtime state.
 
 Read [SECURITY.md](SECURITY.md), [docs/SAFETY.md](docs/SAFETY.md), and [docs/MIGRATION.md](docs/MIGRATION.md) before replacing another injector.

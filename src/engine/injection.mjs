@@ -302,6 +302,12 @@ export function buildApplyExpression(theme, adapter) {
         'awesomeCodexCollectionStatus',
         'awesomeCodexCollectionAction',
       ];
+      const roleAttributes = new Map(
+        roleKeys.map((roleKey) => [
+          roleKey,
+          'data-' + roleKey.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()),
+        ]),
+      );
       const desiredRoles = new Map(roleKeys.map((roleKey) => [roleKey, new Map()]));
       const markRole = (candidate, roleKey, value = 'true') => {
         if (candidate && desiredRoles.has(roleKey)) {
@@ -522,12 +528,21 @@ export function buildApplyExpression(theme, adapter) {
         markRole(emptyState, 'awesomeCodexCollectionEmpty');
       }
 
+      const ownedRoleSelector = [...roleAttributes.values()]
+        .map((attribute) => '[' + attribute + ']')
+        .join(',');
+      for (const candidate of document.querySelectorAll(ownedRoleSelector)) {
+        for (const [roleKey, attribute] of roleAttributes) {
+          if (
+            candidate.hasAttribute(attribute) &&
+            !desiredRoles.get(roleKey).has(candidate)
+          ) {
+            delete candidate.dataset[roleKey];
+          }
+        }
+      }
       for (const roleKey of roleKeys) {
         const desired = desiredRoles.get(roleKey);
-        const attribute = 'data-' + roleKey.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
-        for (const candidate of document.querySelectorAll('[' + attribute + ']')) {
-          if (!desired.has(candidate)) delete candidate.dataset[roleKey];
-        }
         for (const [candidate, value] of desired) {
           if (candidate.dataset[roleKey] !== value) candidate.dataset[roleKey] = value;
         }
@@ -599,9 +614,65 @@ export function buildApplyExpression(theme, adapter) {
     const previousObserver = window[${serializeForExpression(SURFACE_OBSERVER_KEY)}];
     previousObserver?.disconnect?.();
     if (typeof MutationObserver === 'function' && document.body) {
+      const surfaceSignalSelector = [
+        'main',
+        'aside',
+        'header',
+        'h1',
+        'h2',
+        'button',
+        'input',
+        '[role]',
+        '[data-testid="home-icon"]',
+        '[data-feature="game-source"]',
+        '[class~="group/home-suggestions"]',
+        '.app-shell-left-panel',
+        '.app-header-tint',
+        '.composer-surface-chrome',
+        '.bg-token-dropdown-background',
+        '[class~="group/folder-row"]',
+        '[class~="cursor-grab"]',
+        '[class~="group/plugin-row"]',
+      ].join(',');
+      const elementIntroducesSurfaceSignal = (node) =>
+        node instanceof Element &&
+        (node.matches(surfaceSignalSelector) || Boolean(node.querySelector(surfaceSignalSelector)));
+      const mutationNeedsSurfaceUpdate = (mutation) => {
+        const target = mutation.target instanceof Element ? mutation.target : null;
+        if (mutation.type === 'childList') {
+          return Boolean(
+            target?.matches('h1, h2, [role="status"]') ||
+            [...mutation.addedNodes, ...mutation.removedNodes].some(
+              elementIntroducesSurfaceSignal,
+            ),
+          );
+        }
+        if (!target || mutation.type !== 'attributes') return false;
+        if (mutation.attributeName === 'style') {
+          return Boolean(
+            target.closest(
+              '[data-awesome-codex-home], [data-awesome-codex-artifact-panel], [data-awesome-codex-artifact-panel-host]',
+            ) ||
+            target.querySelector(
+              '[data-awesome-codex-home], [data-awesome-codex-artifact-panel], [data-awesome-codex-artifact-panel-host]',
+            ),
+          );
+        }
+        if (mutation.attributeName === 'class') {
+          return Boolean(
+            target.matches(
+              '[role="main"], .app-shell-left-panel, .app-header-tint, .composer-surface-chrome, .bg-token-dropdown-background, [class~="group/folder-row"], [class~="cursor-grab"], [class~="group/plugin-row"]',
+            ) ||
+            target.closest(
+              '[data-awesome-codex-home], [data-awesome-codex-artifact-panel], [data-awesome-codex-artifact-panel-host]',
+            ),
+          );
+        }
+        return false;
+      };
       let updateQueued = false;
-      const observer = new MutationObserver(() => {
-        if (updateQueued) return;
+      const observer = new MutationObserver((mutations) => {
+        if (!mutations.some(mutationNeedsSurfaceUpdate) || updateQueued) return;
         updateQueued = true;
         queueMicrotask(() => {
           updateQueued = false;

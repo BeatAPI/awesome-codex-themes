@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import {
+  activatePersistentTheme,
   CliError,
   createStartupTakeoverGate,
   launchOfficialApp,
@@ -35,6 +36,7 @@ function dependencies(overrides = {}) {
     installAgent: async () => ({ installed: true, theme: 'satoru-gojo', supportRoot: '/support' }),
     upgradeAgent: async () => ({ upgraded: true, theme: 'satoru-gojo', version: '0.3.0', enabled: false }),
     switchTheme: async () => ({ switched: true, theme: 'satoru-gojo' }),
+    activateTheme: async () => ({ activated: true, theme: 'satoru-gojo', appPid: 123, restartRequested: true }),
     pause: async () => ({ paused: true, theme: 'satoru-gojo' }),
     resume: async () => ({ resumed: true, theme: 'satoru-gojo' }),
     uninstallAgent: async () => ({ uninstalled: true }),
@@ -53,6 +55,7 @@ describe('runCli', () => {
     expect(stdout.join('\n')).toContain('install-agent <theme> [--takeover-at-login]');
     expect(stdout.join('\n')).toContain('upgrade-agent');
     expect(stdout.join('\n')).toContain('switch <theme>');
+    expect(stdout.join('\n')).toContain('activate <theme>');
     expect(stdout.join('\n')).toContain('uninstall-agent');
     expect(stdout.join('\n')).toContain('restore');
     expect(stdout.join('\n')).not.toContain('_watch');
@@ -202,6 +205,36 @@ describe('runCli', () => {
     expect(stdout.join('\n')).toContain('selected persistent theme satoru-gojo');
   });
 
+  test('activates a persistent theme through one explicit restart request', async () => {
+    const { io, stdout } = createIo();
+    const activateTheme = vi.fn(async () => ({
+      activated: true,
+      theme: 'nocturne-lite',
+      appPid: 123,
+      restartRequested: true,
+    }));
+
+    await expect(runCli(['activate', 'nocturne-lite'], dependencies({ activateTheme }), io)).resolves.toBe(0);
+
+    expect(activateTheme).toHaveBeenCalledOnce();
+    expect(activateTheme).toHaveBeenCalledWith('nocturne-lite');
+    expect(stdout).toEqual([
+      'activated persistent theme nocturne-lite; requested one normal restart for official PID 123',
+    ]);
+  });
+
+  test('rejects extra activation arguments before requesting a restart', async () => {
+    const { io, stderr } = createIo();
+    const activateTheme = vi.fn(dependencies().activateTheme);
+
+    await expect(
+      runCli(['activate', 'nocturne-lite', '--force'], dependencies({ activateTheme }), io),
+    ).resolves.toBe(1);
+
+    expect(activateTheme).not.toHaveBeenCalled();
+    expect(stderr.join('\n')).toContain('[CLI_ARGUMENT_INVALID]');
+  });
+
   test('upgrades the installed agent without changing its saved enabled state', async () => {
     const { io, stdout } = createIo();
     const upgradeAgent = vi.fn(dependencies().upgradeAgent);
@@ -298,6 +331,119 @@ describe('runCli', () => {
     await expect(runCli(['restore', '--port', '9341'], dependencies({ restore }), io)).resolves.toBe(0);
     expect(restore).toHaveBeenCalledWith(9341);
     expect(stdout.join('\n')).toContain('restored official UI');
+  });
+});
+
+describe('manual persistent activation', () => {
+  function activationDependencies(overrides = {}) {
+    const config = {
+      schemaVersion: 1,
+      enabled: false,
+      themeSlug: 'satoru-gojo',
+      launchAtLogin: true,
+      takeoverAtLogin: false,
+      startupTakeoverWindowSeconds: 120,
+    };
+    return {
+      paths: {
+        currentPath: '/support/current',
+        configPath: '/support/config.json',
+      },
+      loadTheme: async () => ({ manifest: { slug: 'nocturne-lite' } }),
+      readConfig: async () => config,
+      writeConfig: async () => {},
+      isAgentLoaded: async () => true,
+      kickstartAgent: async () => {},
+      discoverApp: async () => ({
+        appPath: '/Applications/ChatGPT.app',
+        bundleId: 'com.openai.codex',
+      }),
+      listPids: async () => [123],
+      requestAppQuit: async () => {},
+      ...overrides,
+    };
+  }
+
+  test('selects the validated theme before requesting one normal quit for the exact PID', async () => {
+    const events = [];
+    const writeConfig = vi.fn(async () => events.push('config'));
+    const requestAppQuit = vi.fn(async () => events.push('quit'));
+
+    await expect(
+      activatePersistentTheme('nocturne-lite', activationDependencies({
+        loadTheme: async (path) => {
+          events.push('theme');
+          expect(path).toBe('/support/current/themes/nocturne-lite');
+          return { manifest: { slug: 'nocturne-lite' } };
+        },
+        isAgentLoaded: async () => {
+          events.push('agent');
+          return true;
+        },
+        discoverApp: async () => {
+          events.push('app');
+          return { appPath: '/Applications/ChatGPT.app', bundleId: 'com.openai.codex' };
+        },
+        listPids: async () => {
+          events.push('pids');
+          return [123];
+        },
+        writeConfig,
+        kickstartAgent: async () => events.push('kickstart'),
+        requestAppQuit,
+      })),
+    ).resolves.toEqual({
+      activated: true,
+      theme: 'nocturne-lite',
+      appPid: 123,
+      restartRequested: true,
+    });
+
+    expect(events).toEqual(['theme', 'agent', 'app', 'pids', 'config', 'kickstart', 'quit']);
+    expect(writeConfig).toHaveBeenCalledWith('/support/config.json', expect.objectContaining({
+      enabled: true,
+      themeSlug: 'nocturne-lite',
+    }));
+    expect(requestAppQuit).toHaveBeenCalledOnce();
+    expect(requestAppQuit).toHaveBeenCalledWith(
+      expect.objectContaining({ bundleId: 'com.openai.codex' }),
+      123,
+    );
+  });
+
+  test('fails closed before mutation when more than one official app instance exists', async () => {
+    const writeConfig = vi.fn();
+    const kickstartAgent = vi.fn();
+    const requestAppQuit = vi.fn();
+
+    await expect(
+      activatePersistentTheme('nocturne-lite', activationDependencies({
+        listPids: async () => [123, 124],
+        writeConfig,
+        kickstartAgent,
+        requestAppQuit,
+      })),
+    ).rejects.toEqual(expect.objectContaining({ code: 'APP_MULTIPLE_INSTANCES' }));
+
+    expect(writeConfig).not.toHaveBeenCalled();
+    expect(kickstartAgent).not.toHaveBeenCalled();
+    expect(requestAppQuit).not.toHaveBeenCalled();
+  });
+
+  test('fails closed when the persistent agent is not installed', async () => {
+    const writeConfig = vi.fn();
+    const requestAppQuit = vi.fn();
+
+    await expect(
+      activatePersistentTheme('nocturne-lite', activationDependencies({
+        isAgentLoaded: async () => false,
+        writeConfig,
+        requestAppQuit,
+      })),
+    ).rejects.toEqual(expect.objectContaining({ code: 'PERSISTENT_AGENT_NOT_LOADED' }));
+
+    expect(writeConfig).not.toHaveBeenCalled();
+    expect(requestAppQuit).not.toHaveBeenCalled();
   });
 });
 

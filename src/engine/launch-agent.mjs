@@ -134,6 +134,15 @@ export async function kickstartLaunchAgent({ uid = process.getuid?.(), run = def
   }
 }
 
+export async function enableLaunchAgent({ uid = process.getuid?.(), run = defaultRun } = {}) {
+  const target = `${domain(uid)}/${LAUNCH_AGENT_LABEL}`;
+  try {
+    await run('/bin/launchctl', ['enable', target]);
+  } catch (error) {
+    fail('LAUNCH_AGENT_ENABLE_FAILED', 'Unable to enable the Awesome Codex Themes LaunchAgent.', { cause: error });
+  }
+}
+
 function isMissingService(error) {
   const detail = `${error?.message ?? ''}\n${error?.stderr ?? ''}`.toLowerCase();
   return (error?.code === 3 || error?.code === 113) && (

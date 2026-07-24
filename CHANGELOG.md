@@ -6,6 +6,8 @@ All notable changes are documented here. The project follows semantic versioning
 
 ### Added
 
+- An explicit `activate <theme>` command that requests at most one normal restart of one revalidated official PID and never creates a transient launchd quit job.
+- Installer recovery for a project-owned LaunchAgent label that was previously marked disabled.
 - Explicit `--takeover-at-login` installation mode for automatic theme recovery when macOS restores Codex during boot.
 - A one-shot 120-second startup handoff that revalidates one official PID, uses normal app quit, confirms complete exit, and fails closed without signals or force quit.
 - LaunchServices-based managed startup with real official PID discovery and transient app-discovery retry behavior.
@@ -27,6 +29,8 @@ All notable changes are documented here. The project follows semantic versioning
 
 ### Changed
 
+- Renderer maintenance ignores text-only streaming mutations, batches relevant structural updates, and reconciles owned role markers in one document pass.
+- The persistent agent reuses unchanged official-app validation fingerprints and avoids rewriting identical observed state on every polling interval.
 - **Satoru Gojo (五条 悟)** `1.2.1` keeps the Featured `satoru-gojo` slug, moves decorative status chrome away from profile actions, and gives keyboard focus the sole strong rail when Codex exposes combined skill filters as simultaneously pressed.
 - Skills reuse the plugin collection treatment in Chinese and English Codex interfaces.
 - Renderer maintenance now verifies the active theme before reapplying, while component-role reconciliation avoids redundant DOM writes and keeps the home/Composer layout stable through transient typing rerenders.

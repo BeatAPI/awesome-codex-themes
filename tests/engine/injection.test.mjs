@@ -547,6 +547,77 @@ describe('theme injection expressions', () => {
     expect(themeAttributeMutationCount).toBe(0);
   });
 
+  test('filters bursty non-structural renderer mutations from document scans', async () => {
+    const dom = createDom();
+    const workspace = dom.window.document.createElement('main');
+    workspace.setAttribute('role', 'main');
+    dom.window.document.body.appendChild(workspace);
+    dom.window.eval(buildApplyExpression(runtimeTheme(), runtimeAdapter()));
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+    const originalQuerySelectorAll =
+      dom.window.document.querySelectorAll.bind(dom.window.document);
+    let documentScanCount = 0;
+    dom.window.document.querySelectorAll = (...args) => {
+      documentScanCount += 1;
+      return originalQuerySelectorAll(...args);
+    };
+
+    for (let index = 0; index < 8; index += 1) {
+      const streamedNode = dom.window.document.createElement('span');
+      streamedNode.textContent = String(index);
+      workspace.appendChild(streamedNode);
+      await new Promise((resolve) => dom.window.setTimeout(resolve, 10));
+    }
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 180));
+
+    expect(documentScanCount).toBe(0);
+  });
+
+  test('keeps a relevant structural update within a bounded document scan budget', async () => {
+    const dom = createDom();
+    const workspace = dom.window.document.createElement('main');
+    workspace.setAttribute('role', 'main');
+    dom.window.document.body.appendChild(workspace);
+    dom.window.eval(buildApplyExpression(runtimeTheme(), runtimeAdapter()));
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+    const originalQuerySelectorAll =
+      dom.window.document.querySelectorAll.bind(dom.window.document);
+    let documentScanCount = 0;
+    dom.window.document.querySelectorAll = (...args) => {
+      documentScanCount += 1;
+      return originalQuerySelectorAll(...args);
+    };
+
+    const projectRow = dom.window.document.createElement('div');
+    projectRow.className = 'group/folder-row';
+    workspace.appendChild(projectRow);
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+    expect(projectRow.dataset.awesomeCodexProjectRow).toBe('true');
+    expect(documentScanCount).toBeLessThanOrEqual(25);
+  });
+
+  test('reclassifies when a mounted collection heading receives its label', async () => {
+    const dom = createDom();
+    const workspace = dom.window.document.createElement('main');
+    workspace.setAttribute('role', 'main');
+    const heading = dom.window.document.createElement('h1');
+    workspace.appendChild(heading);
+    dom.window.document.body.appendChild(workspace);
+    dom.window.eval(buildApplyExpression(runtimeTheme(), runtimeAdapter()));
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+    expect(dom.window.document.documentElement.dataset.awesomeCodexSurface).toBe('workspace');
+
+    heading.textContent = 'Pull Requests';
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+    await new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+
+    expect(dom.window.document.documentElement.dataset.awesomeCodexSurface).toBe('pull-requests');
+  });
+
   test('classifies scheduled tasks and marks shared collection roles', async () => {
     const dom = createDom();
     const main = dom.window.document.createElement('main');

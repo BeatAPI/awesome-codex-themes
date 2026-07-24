@@ -23,6 +23,7 @@ describe('self-contained persistent installation', () => {
     const bootstrap = vi.fn(async () => {});
     const kickstart = vi.fn(async () => {});
     const bootout = vi.fn(async () => {});
+    const enable = vi.fn(async () => {});
 
     const result = await installPersistentAgent(
       {
@@ -32,7 +33,7 @@ describe('self-contained persistent installation', () => {
         themeSlug: 'satoru-gojo',
         takeoverAtLogin: true,
       },
-      { bootout, bootstrap, kickstart },
+      { bootout, bootstrap, enable, kickstart },
     );
     const paths = installationPaths({ home, version: '0.3.0' });
 
@@ -57,6 +58,7 @@ describe('self-contained persistent installation', () => {
     expect((await stat(paths.configPath)).mode & 0o777).toBe(0o600);
     expect(await readFile(paths.plistPath, 'utf8')).toContain(join(paths.currentPath, 'bin/awesome-codex-themes'));
     expect(bootout).toHaveBeenCalledWith({ ignoreMissing: true });
+    expect(enable).toHaveBeenCalledOnce();
     expect(bootstrap).toHaveBeenCalledWith(paths.plistPath);
     expect(kickstart).toHaveBeenCalledOnce();
   });
@@ -67,6 +69,7 @@ describe('self-contained persistent installation', () => {
     const dependencies = {
       bootout: vi.fn(async () => {}),
       bootstrap: vi.fn(async () => {}),
+      enable: vi.fn(async () => {}),
       kickstart: vi.fn(async () => {}),
     };
 
@@ -84,6 +87,7 @@ describe('self-contained persistent installation', () => {
     const paths = installationPaths({ home, version: '0.3.0' });
     expect((await readdir(paths.releasesRoot)).filter((name) => name.includes('staging'))).toEqual([]);
     expect(dependencies.bootout).toHaveBeenCalledTimes(2);
+    expect(dependencies.enable).toHaveBeenCalledTimes(2);
     expect(dependencies.bootstrap).toHaveBeenCalledTimes(2);
     expect(dependencies.kickstart).toHaveBeenCalledTimes(2);
     expect(JSON.parse(await readFile(paths.configPath, 'utf8')).enabled).toBe(false);
@@ -113,6 +117,7 @@ describe('self-contained persistent installation', () => {
     const dependencies = {
       bootout: vi.fn(async () => {}),
       bootstrap: vi.fn(async () => {}),
+      enable: vi.fn(async () => {}),
       kickstart: vi.fn(async () => {}),
     };
     await installPersistentAgent({ sourceRoot: repoRoot, home, version: '0.3.0', themeSlug: 'satoru-gojo' }, dependencies);

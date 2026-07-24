@@ -1,6 +1,6 @@
 # Implementation status
 
-Last verified: 2026-07-21 (Asia/Shanghai)
+Last verified: 2026-07-24 (Asia/Shanghai)
 
 ## State definitions
 
@@ -42,7 +42,7 @@ Last verified: 2026-07-21 (Asia/Shanghai)
 
 The active renderer was checked for owned style/chrome markers, theme variables, workspace classification, idempotent apply, renderer reload reapply, pointer-transparent decoration, and complete owned-state removal. Private screenshots with active workspace content and internal visual iteration labels remain local development evidence and are not public release assets. See the sanitized [26.715 lifecycle audit](audits/2026-07-17-satoru-gojo-26.715-lifecycle-audit.md).
 
-The current source candidate is `0.4.5`. It retains the verified `26.715.52143` renderer behavior and adds a direct signed-executable launch path for `26.721+`, where LaunchServices was observed to drop the loopback CDP flags. On `26.721.30844`, the installed agent reached `active` on `127.0.0.1:9341` and the renderer exposed one owned `satoru-gojo` style, one pointer-transparent chrome node, and the expected best-effort adapter marker. A complete visual page matrix, exact-commit CI, and a physical reboot remain separate gates.
+The current source candidate is `0.4.7`. It retains the verified `26.715.52143` renderer behavior and the direct signed-executable launch path for `26.721+`, where LaunchServices was observed to drop the loopback CDP flags. It adds explicit one-shot activation, cached official-app validation, LaunchAgent enable recovery, event-filtered renderer maintenance, single-pass role-marker reconciliation, and stable observed-state writes. On `26.721.30844`, the earlier `0.4.5` installed agent reached `active` on `127.0.0.1:9341` and the renderer exposed one owned `satoru-gojo` style, one pointer-transparent chrome node, and the expected best-effort adapter marker. Live visual verification of the `0.4.7` renderer path, a complete visual page matrix, exact-commit CI, and a physical reboot remain separate gates.
 
 The legacy injector plist and script were backed up outside the repository before migration. The old plist is no longer present in `~/Library/LaunchAgents`; its source script was not deleted.
 
@@ -50,4 +50,4 @@ The legacy injector plist and script were backed up outside the repository befor
 
 The approved live session recorded the unmanaged `restart-required` transition, renderer reload reapply, pause and owned-state removal, paused-state upgrade, resume, managed relaunch, a real LaunchAgent bootout/bootstrap cycle, the former unknown-version safe mode before the policy changed, uninstall, and a successful reinstall with the original Codex profile preserved.
 
-A clean release candidate passed `release:check`: 34 test files / 272 tests, all 12 theme packages, TypeScript, production Gallery build, production dependency audit, public-file hygiene, and diff whitespace. The public repository and anonymous clone path are live. Remaining tagged-release gates are a physical logout/reboot observation, the exact-commit CI result, and an explicit version-tag decision.
+The `0.4.7` source candidate passed `release:check`: 34 test files / 284 tests, all 12 theme packages, TypeScript, production Gallery build, production dependency audit, public-file hygiene, and diff whitespace. The public repository and anonymous clone path are live. Exact-commit CI remains required before publication is considered complete. Remaining tagged-release gates are a physical logout/reboot observation, live visual verification of the optimized renderer path, and an explicit version-tag decision.

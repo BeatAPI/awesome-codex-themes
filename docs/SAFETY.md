@@ -36,13 +36,26 @@ It does not trust:
 1. Validate and copy the runtime into an immutable per-user release outside the Git clone.
 2. Atomically select the installed `current` release and write owner-only desired configuration.
 3. Generate a user LaunchAgent that calls only the stable installed launcher.
-4. Boot out only this project's existing label, then bootstrap and kickstart the replacement.
+4. Boot out and re-enable only this project's existing label, then bootstrap and kickstart the replacement.
 5. If Codex is absent, launch the verified official executable with a dynamic `127.0.0.1` CDP port and no alternate data directory.
 6. If Codex is already running unmanaged, record `restart-required` and leave it untouched by default.
 7. Only after explicit `--takeover-at-login` consent, within 120 seconds of boot, and with exactly one revalidated official PID, request one normal macOS quit and confirm complete exit before a managed relaunch.
 8. Never escalate a login handoff to a signal, force quit, wildcard process match, or second attempt; any ambiguity fails closed to `restart-required`.
 9. Reapply idempotently while the verified managed process and endpoint remain valid.
 10. After a Codex version change, attempt the verified or best-effort adapter and report a normal typed error if renderer verification fails.
+
+## Explicit manual activation
+
+`activate <theme>` is the only supported automated handoff for an already-running unmanaged Codex during normal work:
+
+1. Validate the requested package from the immutable installed runtime.
+2. Require the one project-owned persistent LaunchAgent to be loaded.
+3. Verify the signed official app and refuse more than one exact main PID.
+4. Atomically enable and select the theme, then kickstart the trusted agent.
+5. Revalidate the exact single PID and send one normal macOS quit request.
+6. Let the persistent agent observe the absent app and perform one managed relaunch.
+
+The activation command never uses `launchctl submit`, a transient KeepAlive job, a repeated quit script, a signal, or force quit. Any validation, agent, PID, or quit error ends the command without retrying app termination.
 
 ## Restore sequence
 

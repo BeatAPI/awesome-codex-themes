@@ -8,6 +8,7 @@ import {
   bootoutLaunchAgent,
   bootstrapLaunchAgent,
   buildLaunchAgentPlist,
+  enableLaunchAgent,
   kickstartLaunchAgent,
   writeLaunchAgentPlist,
 } from '../../src/engine/launch-agent.mjs';
@@ -87,14 +88,16 @@ describe('launchctl operations', () => {
     );
   });
 
-  test('uses argument arrays for bootstrap, kickstart, and bootout', async () => {
+  test('uses argument arrays for enable, bootstrap, kickstart, and bootout', async () => {
     const run = vi.fn(async () => ({ stdout: '', stderr: '' }));
 
+    await enableLaunchAgent({ uid: 501, run });
     await bootstrapLaunchAgent('/Users/test/Library/LaunchAgents/agent.plist', { uid: 501, run });
     await kickstartLaunchAgent({ uid: 501, run });
     await bootoutLaunchAgent({ uid: 501, run });
 
     expect(run.mock.calls).toEqual([
+      ['/bin/launchctl', ['enable', 'gui/501/io.github.awesome-codex-themes.agent']],
       ['/bin/launchctl', ['bootstrap', 'gui/501', '/Users/test/Library/LaunchAgents/agent.plist']],
       ['/bin/launchctl', ['kickstart', '-k', 'gui/501/io.github.awesome-codex-themes.agent']],
       ['/bin/launchctl', ['bootout', 'gui/501/io.github.awesome-codex-themes.agent']],
@@ -148,6 +151,9 @@ describe('launchctl operations', () => {
     await expect(
       bootstrapLaunchAgent('/Users/test/Library/LaunchAgents/agent.plist', { uid: 501, run }),
     ).rejects.toEqual(expect.objectContaining({ code: 'LAUNCH_AGENT_BOOTSTRAP_FAILED', cause: failure }));
+    await expect(enableLaunchAgent({ uid: 501, run })).rejects.toEqual(
+      expect.objectContaining({ code: 'LAUNCH_AGENT_ENABLE_FAILED', cause: failure }),
+    );
     await expect(kickstartLaunchAgent({ uid: 501, run })).rejects.toEqual(
       expect.objectContaining({ code: 'LAUNCH_AGENT_KICKSTART_FAILED', cause: failure }),
     );

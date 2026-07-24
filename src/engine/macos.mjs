@@ -1,4 +1,4 @@
-import { access } from 'node:fs/promises';
+import { access, stat } from 'node:fs/promises';
 import { arch as hostArchitecture } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { execFile } from 'node:child_process';
@@ -143,6 +143,48 @@ export async function discoverOfficialApp({
   macFail('APP_NOT_FOUND', 'No signed, supported official Codex Desktop application was found.', {
     cause: new AggregateError(failures, 'Application discovery failed.'),
   });
+}
+
+function statIdentity(value) {
+  return [value.dev, value.ino, value.size, value.mtimeMs, value.ctimeMs].join(':');
+}
+
+export async function fingerprintOfficialApp(
+  inspection,
+  { statImpl = stat } = {},
+) {
+  const trusted = validateMacAppInspection(inspection);
+  const paths = [
+    trusted.appPath,
+    join(trusted.appPath, 'Contents/Info.plist'),
+    join(trusted.appPath, 'Contents/_CodeSignature/CodeResources'),
+    trusted.executable,
+    trusted.nodePath,
+  ];
+  const stats = await Promise.all(paths.map((path) => statImpl(path)));
+  return stats.map(statIdentity).join('|');
+}
+
+export function createCachedOfficialAppDiscovery({
+  discover = discoverOfficialApp,
+  fingerprint = fingerprintOfficialApp,
+} = {}) {
+  let cached = null;
+  return async function discoverCachedOfficialApp() {
+    if (cached) {
+      try {
+        const currentFingerprint = await fingerprint(cached.inspection);
+        if (currentFingerprint === cached.fingerprint) return cached.inspection;
+      } catch {
+        // Missing or unreadable signed bundle components trigger full validation.
+      }
+    }
+
+    const inspection = await discover();
+    const verifiedFingerprint = await fingerprint(inspection);
+    cached = { inspection, fingerprint: verifiedFingerprint };
+    return inspection;
+  };
 }
 
 export async function listOfficialAppPids(inspection, { runCommand = defaultRunCommand } = {}) {

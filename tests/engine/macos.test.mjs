@@ -5,6 +5,7 @@ import {
   EXPECTED_TEAM_ID,
   MacRuntimeError,
   assertOfficialPortOwner,
+  createCachedOfficialAppDiscovery,
   discoverOfficialApp,
   inspectOfficialApp,
   listOfficialAppPids,
@@ -93,6 +94,41 @@ describe('discoverOfficialApp', () => {
         },
       }),
     ).rejects.toEqual(expect.objectContaining({ code: 'APP_NOT_FOUND' }));
+  });
+});
+
+describe('createCachedOfficialAppDiscovery', () => {
+  test('reuses a verified inspection while the signed app bundle fingerprint is unchanged', async () => {
+    const inspection = validInspection();
+    const discover = vi.fn(async () => inspection);
+    const fingerprint = vi.fn(async () => 'unchanged');
+    const discoverCached = createCachedOfficialAppDiscovery({ discover, fingerprint });
+
+    await expect(discoverCached()).resolves.toEqual(inspection);
+    await expect(discoverCached()).resolves.toEqual(inspection);
+    await expect(discoverCached()).resolves.toEqual(inspection);
+
+    expect(discover).toHaveBeenCalledOnce();
+    expect(fingerprint).toHaveBeenCalledTimes(3);
+  });
+
+  test('revalidates the official app after its signed bundle fingerprint changes', async () => {
+    const first = validInspection({ version: '26.707.72221' });
+    const second = validInspection({ version: '26.721.31836' });
+    const discover = vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    const fingerprint = vi
+      .fn()
+      .mockResolvedValueOnce('before')
+      .mockResolvedValueOnce('after')
+      .mockResolvedValueOnce('after')
+      .mockResolvedValueOnce('after');
+    const discoverCached = createCachedOfficialAppDiscovery({ discover, fingerprint });
+
+    await expect(discoverCached()).resolves.toEqual(first);
+    await expect(discoverCached()).resolves.toEqual(second);
+    await expect(discoverCached()).resolves.toEqual(second);
+
+    expect(discover).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -268,4 +268,30 @@ describe('persistent agent loop', () => {
     expect(writeState.mock.calls[1][1].status).toBe('paused');
     expect(delay).toHaveBeenCalledTimes(2);
   });
+
+  test('does not rewrite an unchanged observed state on every health check', async () => {
+    let timestamp = 0;
+    const readConfig = vi.fn(async () => config());
+    const writeState = vi.fn(async () => {});
+    const delay = vi.fn(async () => {});
+    let checks = 0;
+
+    await runPersistentAgent(
+      { configPath: '/config.json', statePath: '/state.json', intervalMs: 10 },
+      {
+        readConfig,
+        writeState,
+        stepDependencies: dependencies({
+          listPids: vi.fn(async () => [123]),
+          now: () => `2026-07-17T00:00:0${timestamp++}.000Z`,
+        }),
+        delay,
+        shouldStop: () => checks++ >= 3,
+      },
+    );
+
+    expect(readConfig).toHaveBeenCalledTimes(3);
+    expect(writeState).toHaveBeenCalledTimes(1);
+    expect(delay).toHaveBeenCalledTimes(3);
+  });
 });
