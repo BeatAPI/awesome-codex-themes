@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/BeatAPI/Awesome-codex-themes/actions/workflows/ci.yml"><img src="https://github.com/BeatAPI/Awesome-codex-themes/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/BeatAPI/awesome-codex-themes/actions/workflows/ci.yml"><img src="https://github.com/BeatAPI/awesome-codex-themes/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-171815.svg" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/platform-macOS-171815.svg" alt="macOS">
   <img src="https://img.shields.io/badge/themes-12-19d3da.svg" alt="12 themes">
@@ -177,8 +177,8 @@ Requirements:
 Clone the repository and run read-only checks first:
 
 ```bash
-git clone https://github.com/BeatAPI/Awesome-codex-themes.git
-cd Awesome-codex-themes
+git clone https://github.com/BeatAPI/awesome-codex-themes.git
+cd awesome-codex-themes
 ./bin/awesome-codex-themes doctor
 ./bin/awesome-codex-themes list
 ```
@@ -225,7 +225,7 @@ The LaunchAgent points to an immutable installed copy, not the Git clone. It sta
 
 Use `switch` when persistent status is already `active`; the agent changes the live theme without restarting Codex. Use `activate` only after the user explicitly approves one normal restart for a `restart-required` installation. `activate` validates the installed theme, requires the one trusted LaunchAgent, refuses multiple official app instances, revalidates the exact PID, and sends one normal quit request. It never creates a transient launchd job, retries a quit command, sends a signal, or force-quits Codex.
 
-After an official Codex update, the agent attempts the shared adapter again. If a changed interface looks wrong, run `pause` or `restore` to return to the official UI, then open a [GitHub Issue](https://github.com/BeatAPI/Awesome-codex-themes/issues/new/choose) with the Codex version and a privacy-safe screenshot.
+After an official Codex update, the agent attempts the shared adapter again. If a changed interface looks wrong, run `pause` or `restore` to return to the official UI, then open a [GitHub Issue](https://github.com/BeatAPI/awesome-codex-themes/issues/new/choose) with the Codex version and a privacy-safe screenshot.
 
 ## Current status
 
@@ -310,3 +310,7 @@ The runtime architecture was researched against [Codex-Dream-Skin](https://githu
 Code is available under the [MIT License](LICENSE). Artwork source notes are recorded in each theme package.
 
 Awesome Codex Themes is unofficial and is not affiliated with, endorsed by, or sponsored by OpenAI. “OpenAI” and “Codex” are trademarks of their respective owner. This project does not ship the official application.
+
+---
+
+<sub>Maintained by <a href="https://github.com/BeatAPI"><b>BeatAPI</b></a> · <a href="https://beatapi.io">beatapi.io</a> — async AI video APIs for music videos and product ads.</sub>
