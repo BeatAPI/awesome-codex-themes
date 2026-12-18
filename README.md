@@ -1,12 +1,22 @@
 <p align="center">
-  <img src="docs/gallery/assets/awesome-codex-themes-hero.png" alt="Awesome Codex Themes — 12 full-workspace themes for Codex Desktop" width="100%">
+  <a href="https://beatapi.io?utm_source=github&utm_medium=readme&utm_campaign=awesome-codex-themes">
+    <img src="docs/gallery/assets/awesome-codex-themes-hero.png" alt="Awesome Codex Themes — 12 full-workspace themes for Codex Desktop" width="100%">
+  </a>
 </p>
 
 <h1 align="center">Awesome Codex Themes</h1>
 
 <p align="center">
   <strong>Twelve full-workspace visual themes for Codex Desktop on macOS.</strong><br>
-  Apply, switch, persist, diagnose, and restore themes through a local open-source engine.
+  Apply, switch, persist, diagnose, and restore themes through a local open-source engine — curated by <a href="https://beatapi.io?utm_source=github&utm_medium=readme&utm_campaign=awesome-codex-themes"><b>BeatAPI</b></a>.
+</p>
+
+<p align="center">
+  <a href="https://beatapi.io?utm_source=github&utm_medium=readme&utm_campaign=awesome-codex-themes"><b>BeatAPI</b></a> ·
+  <a href="https://beatapi.io/pricing?utm_source=github&utm_medium=readme&utm_campaign=awesome-codex-themes"><b>Pricing</b></a> ·
+  <a href="#theme-collection"><b>12 Themes</b></a> ·
+  <a href="#quick-start"><b>Quick Start</b></a> ·
+  <a href="docs/INSTALL.md"><b>Install Guide</b></a>
 </p>
 
 <p align="center">
@@ -177,7 +187,7 @@ Requirements:
 Clone the repository and run read-only checks first:
 
 ```bash
-git clone https://github.com/BeatAPI/awesome-codex-themes.git
+git clone https://github.com/BeatAPI/awesome-codex-themes
 cd awesome-codex-themes
 ./bin/awesome-codex-themes doctor
 ./bin/awesome-codex-themes list
@@ -225,7 +235,7 @@ The LaunchAgent points to an immutable installed copy, not the Git clone. It sta
 
 Use `switch` when persistent status is already `active`; the agent changes the live theme without restarting Codex. Use `activate` only after the user explicitly approves one normal restart for a `restart-required` installation. `activate` validates the installed theme, requires the one trusted LaunchAgent, refuses multiple official app instances, revalidates the exact PID, and sends one normal quit request. It never creates a transient launchd job, retries a quit command, sends a signal, or force-quits Codex.
 
-After an official Codex update, the agent attempts the shared adapter again. If a changed interface looks wrong, run `pause` or `restore` to return to the official UI, then open a [GitHub Issue](https://github.com/BeatAPI/awesome-codex-themes/issues/new/choose) with the Codex version and a privacy-safe screenshot.
+After an official Codex update, the agent attempts the shared adapter again. If a changed interface looks wrong, run `pause` or `restore` to return to the official UI, then open a [GitHub Issue](https://github.com/BeatAPI/awesome-codex-themes/issues) with the Codex version and a privacy-safe screenshot.
 
 ## Current status
 
