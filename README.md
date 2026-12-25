@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://beatapi.io?utm_source=github&utm_medium=readme&utm_campaign=awesome-codex-themes">
+  <a href="https://beatapi.io?utm_source=github&utm_medium=referral&utm_campaign=awesome-codex-themes">
     <img src="docs/gallery/assets/awesome-codex-themes-hero.png" alt="Awesome Codex Themes — 12 full-workspace themes for Codex Desktop" width="100%">
   </a>
 </p>
@@ -8,12 +8,12 @@
 
 <p align="center">
   <strong>Twelve full-workspace visual themes for Codex Desktop on macOS.</strong><br>
-  Apply, switch, persist, diagnose, and restore themes through a local open-source engine — curated by <a href="https://beatapi.io?utm_source=github&utm_medium=readme&utm_campaign=awesome-codex-themes"><b>BeatAPI</b></a>.
+  Apply, switch, persist, diagnose, and restore themes through a local open-source engine — curated by <a href="https://beatapi.io?utm_source=github&utm_medium=referral&utm_campaign=awesome-codex-themes"><b>BeatAPI</b></a>.
 </p>
 
 <p align="center">
-  <a href="https://beatapi.io?utm_source=github&utm_medium=readme&utm_campaign=awesome-codex-themes"><b>BeatAPI</b></a> ·
-  <a href="https://beatapi.io/pricing?utm_source=github&utm_medium=readme&utm_campaign=awesome-codex-themes"><b>Pricing</b></a> ·
+  <a href="https://beatapi.io?utm_source=github&utm_medium=referral&utm_campaign=awesome-codex-themes"><b>BeatAPI</b></a> ·
+  <a href="https://beatapi.io/pricing?utm_source=github&utm_medium=referral&utm_campaign=awesome-codex-themes"><b>Pricing</b></a> ·
   <a href="#theme-collection"><b>12 Themes</b></a> ·
   <a href="#quick-start"><b>Quick Start</b></a> ·
   <a href="docs/INSTALL.md"><b>Install Guide</b></a>
